@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Combined Form & View</title>
+     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fa;
+            padding: 30px;
+        }
+        form, table {
+            width: 80%;
+            margin: 20px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h2 {
+            text-align: center;
+        }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; }
+        input, select { width: 100%; padding: 8px; margin-top: 5px; }
+        input[type="submit"], .cancel-btn {
+            width: auto;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        input[type="submit"]:hover, .cancel-btn:hover {
+            background-color: #0056b3;
+        }
+        table {
+            border-collapse: collapse;
+        }
+        table th, table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+        }
+        table th {
+            background-color: #e9ecef;
+        }
+        .alert { text-align: center; font-weight: bold; margin: 10px; }
+        .error { color: red; }
+        .success { color: green; }
+    </style>
+</head>
+<body>
+
+<h2>{{ 'Edit User' if edit_mode else 'User Data Form' }}</h2>
+
+<form id="entryForm" method="POST"
+      action="{{ url_for('update', Sno=user[0]) if edit_mode else url_for('submit') }}"
+      enctype="multipart/form-data"
+      onsubmit="return validateForm()">
+
+    <div class="form-group">
+        <label>First Name:</label>
+        <input type="text" name="fname" value="{{ user[1] if user else '' }}" required>
+    </div>
+
+    <div class="form-group">
+        <label>Last Name:</label>
+        <input type="text" name="lname" value="{{ user[2] if user else '' }}" required>
+    </div>
+
+    <div class="form-group">
+        <label>Date of Birth:</label>
+        <input type="date" id="dob" name="dob" value="{{ user[3] if user else '' }}" onchange="calculateAge()" required>
+    </div>
+
+    <div class="form-group">
+        <label>Age:</label>
+        <span id="ageDisplay"></span>
+        <input type="hidden" id="age" name="age" value="{{ user[4] if user else '' }}">
+    </div>
+
+    <div class="form-group">
+        <label>Gender:</label>
+        <input type="radio" name="gender" value="Male" {% if user and user[5]=='Male' %}checked{% endif %}> Male
+        <input type="radio" name="gender" value="Female" {% if user and user[5]=='Female' %}checked{% endif %}> Female
+    </div>
+
+    <div class="form-group">
+        <label>Languages:</label>
+        {% set selected_langs = user[6].split(',') if user else [] %}
+        <input type="checkbox" name="language" value="Tamil" {% if 'Tamil' in selected_langs %}checked{% endif %}> Tamil
+        <input type="checkbox" name="language" value="English" {% if 'English' in selected_langs %}checked{% endif %}> English
+        <input type="checkbox" name="language" value="Others" {% if 'Others' in selected_langs %}checked{% endif %}> Others
+    </div>
+
+    <div class="form-group">
+        <label>Phone:</label>
+        <input type="text" name="phone" value="{{ user[7] if user else '' }}" required>
+    </div>
+
+    <div class="form-group">
+        <label>State:</label>
+        <select name="states" required>
+            <option value="">--Select--</option>
+            <option value="Tamil Nadu" {% if user and user[8]=='Tamil Nadu' %}selected{% endif %}>Tamil Nadu</option>
+            <option value="Kerala" {% if user and user[8]=='Kerala' %}selected{% endif %}>Kerala</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>District:</label>
+        <input type="text" name="districts" value="{{ user[9] if user else '' }}" required>
+    </div>
+
+    <div class="form-group">
+        <label>Town:</label>
+        <input type="text" name="towns" value="{{ user[10] if user else '' }}" required>
+    </div>
+
+    <div class="form-group">
+        <label>Upload File:</label>
+        <input type="file" name="upload_files">
+        {% if user and user[11] %}
+        <p>Current file: {{ user[11] }}</p>
+        {% endif %}
+    </div>
+
+    <input type="submit" value="{{ 'Update' if edit_mode else 'Submit' }}">
+    <input type="button" class="cancel-btn" value="Cancel" onclick="window.location.href='{{ url_for('form') }}'">
+</form>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="alert">
+      {% for category, message in messages %}
+        <p class="{{ category }}">{{ message }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+{% if usersdata %}
+<h2>Stored Users</h2>
+<table>
+    <tr>
+        <th>ID</th><th>First</th><th>Last</th><th>DOB</th><th>Age</th>
+        <th>Gender</th><th>Phone</th><th>Languages</th><th>File</th>
+        <th>State</th><th>District</th><th>Town</th><th>Actions</th>
+    </tr>
+    {% for u in usersdata %}
+    <tr>
+        <td>{{ u[0] }}</td><td>{{ u[1] }}</td><td>{{ u[2] }}</td><td>{{ u[3] }}</td><td>{{ u[4] }}</td>
+        <td>{{ u[5] }}</td><td>{{ u[7] }}</td><td>{{ u[6] }}</td>
+        <td>{{ u[11] }}</td><td>{{ u[8] }}</td><td>{{ u[9] }}</td><td>{{ u[10] }}</td>
+        <td>
+            <a href="{{ url_for('edit', Sno=u[0]) }}">Edit</a> |
+            <a href="{{ url_for('delete', Sno=u[0]) }}" onclick="return confirm('Delete this user?')">Delete</a>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% endif %}
+
+<script>
+function calculateAge() {
+    const dob = document.getElementById('dob').value;
+    const ageField = document.getElementById('age');
+    const ageDisplay = document.getElementById('ageDisplay');
+    if (dob) {
+        const today = new Date();
+        const birth = new Date(dob);
+        let age = today.getFullYear() - birth.getFullYear();
+        const m = today.getMonth() - birth.getMonth();
+        if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+        ageField.value = age;
+        ageDisplay.textContent = age + ' years';
+    } else {
+        ageField.value = '';
+        ageDisplay.textContent = '';
+    }
+}
+function validateForm() {
+    const gender = document.querySelector('input[name="gender"]:checked');
+    if (!gender) {
+        alert("Please select your gender before submitting!");
+        return false;
+    }
+    return true;
+}
+</script>
+
+</body>
+</html>
